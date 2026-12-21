@@ -470,15 +470,6 @@ var CUADROS = [
     year: "2026",
   },
   {
-    img: "assets/img/cuadros/obra-ancestros-ii.jpg",
-    title: "Ancestros II",
-    desc: "Pareja vintage, pájaro y mapa. (serie “ancestros”; verificar si es la misma pieza ya catalogada como “Ancestros”)",
-    size: "30 × 40 cm",
-    price: 125,
-    tag: "Original",
-    year: "2026",
-  },
-  {
     img: "assets/img/cuadros/obra-el-rey-de-treboles.jpg",
     title: "El rey de tréboles",
     desc: "Naipe (rey de tréboles) intervenido.",
