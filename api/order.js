@@ -113,14 +113,31 @@ module.exports = async (req, res) => {
   function buyerWaNumber(raw) {
     var d = String(raw || "").replace(/\D/g, "").replace(/^00/, "");
     if (!d) return null;
-    if (d.indexOf("54") === 0 && d.length >= 12) return d;
+    if (d.indexOf("549") === 0 && d.length === 13) return d;
+    // +54 sin el 9 de celular (ej. 54 11 5555 1234): se agrega el 9.
+    if (d.indexOf("54") === 0 && d.length === 12) return "549" + d.slice(2);
+    if (d.indexOf("54") === 0 && d.length > 12) return d;
     if (d.charAt(0) === "0") d = d.slice(1);
     if (d.length === 10) return "549" + d;
     return null;
   }
   var buyerWa = buyerWaNumber(buyerPhone);
+
+  // Número legible: +54 9 11 5555-1234 (con otras áreas: +54 9 xxxxxxxxxx).
+  function prettyWa(d) {
+    if (!d) return null;
+    if (d.length === 13 && d.indexOf("54911") === 0) {
+      return "+54 9 11 " + d.slice(5, 9) + "-" + d.slice(9);
+    }
+    if (d.length === 13 && d.indexOf("549") === 0) return "+54 9 " + d.slice(3);
+    return "+" + d;
+  }
+
+  // Nombre con iniciales en mayúscula ("guillermo angeli" -> "Guillermo Angeli").
+  var buyerNameNice = String(buyerName).trim().replace(/\s+/g, " ").toLowerCase()
+    .replace(/(^|[\s'-])(\S)/g, function (m, sep, ch) { return sep + ch.toUpperCase(); });
   var buyerWaHtml = buyerWa
-    ? escapeHtml(buyerPhone) + ' — <a href="https://wa.me/' + buyerWa + '">escribirle por WhatsApp</a>'
+    ? escapeHtml(prettyWa(buyerWa)) + ' — <a href="https://wa.me/' + buyerWa + '">escribirle por WhatsApp</a>'
     : escapeHtml(buyerPhone || "-");
 
   var html =
@@ -132,7 +149,7 @@ module.exports = async (req, res) => {
     "<p><strong>Envío:</strong> " + escapeHtml(zoneLabel) + " — " + escapeHtml(shippingText) + "</p>" +
     "<p><strong>Total:</strong> " + escapeHtml(total) + "</p>" +
     "<hr/>" +
-    "<p><strong>Comprador/a:</strong> " + escapeHtml(buyerName) + "</p>" +
+    "<p><strong>Comprador/a:</strong> " + escapeHtml(buyerNameNice) + "</p>" +
     "<p><strong>Email:</strong> " + escapeHtml(buyerEmail) + "</p>" +
     "<p><strong>WhatsApp:</strong> " + buyerWaHtml + "</p>" +
     "<p><strong>Notas:</strong> " + escapeHtml(notes || "-") + "</p>";
@@ -164,15 +181,23 @@ module.exports = async (req, res) => {
 
     // Link para que el comprador le avise también por WhatsApp, con el pedido ya escrito.
     var waNumber = String(process.env.ARTIST_WHATSAPP || CONTACT.whatsapp).replace(/\D/g, "");
-    var waText =
-      "¡Hola Arranca Papeles! Acabo de hacer un pedido en la web:\n" +
-      "Obra: " + obra.title + (obra.size ? " (" + obra.size + ")" : "") + " · US$ " + obraPrice + "\n" +
-      "Envío: " + zoneLabel + "\n" +
-      "Total: " + total + "\n" +
-      "Nombre: " + String(buyerName) + "\n" +
-      "Email: " + String(buyerEmail) +
-      (buyerPhone ? "\nWhatsApp: " + (buyerWa ? "+" + buyerWa : String(buyerPhone)) : "") +
-      (notes ? "\nNotas: " + String(notes) : "");
+    // Mensaje prolijo para WhatsApp: saludo, datos de la obra y datos del comprador,
+    // con los títulos en negrita (*texto* en WhatsApp).
+    var lines = [
+      "¡Hola Arranca Papeles! Acabo de hacer un pedido en la web.",
+      "",
+      "*Obra:* " + obra.title,
+    ];
+    if (obra.size) lines.push("*Medida:* " + obra.size);
+    lines.push("*Precio:* US$ " + obraPrice);
+    lines.push("*Envío:* " + zoneLabel + " (" + shippingText + ")");
+    lines.push("*Total:* " + total);
+    lines.push("", "*Mis datos*");
+    lines.push("*Nombre:* " + buyerNameNice);
+    lines.push("*Email:* " + String(buyerEmail).trim());
+    if (buyerPhone) lines.push("*WhatsApp:* " + (buyerWa ? prettyWa(buyerWa) : String(buyerPhone).trim()));
+    if (notes) lines.push("*Notas:* " + String(notes).trim());
+    var waText = lines.join("\n");
     var whatsapp = "https://wa.me/" + waNumber + "?text=" + encodeURIComponent(waText);
 
     res.status(200).json({ ok: true, whatsapp: whatsapp });
