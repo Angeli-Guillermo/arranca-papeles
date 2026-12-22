@@ -12,6 +12,7 @@
 var CUADROS = require("../assets/js/cuadros.js");
 var SHIPPING = require("../assets/js/shipping.js");
 var CONTACT = require("../assets/js/contact.js");
+var slugOf = require("./obra.js").slugOf;
 
 // Anti-spam: un pedido real tarda más que esto en completarse.
 var MIN_FILL_MS = 2500;
@@ -197,6 +198,10 @@ module.exports = async (req, res) => {
     lines.push("Email: " + String(buyerEmail).trim());
     if (buyerPhone) lines.push("WhatsApp: " + (buyerWa ? prettyWa(buyerWa) : String(buyerPhone).trim()));
     if (notes) lines.push("Notas: " + String(notes).trim());
+    // Link a la obra en su propio renglón al final: WhatsApp muestra la foto de la obra.
+    var host = req.headers && (req.headers["x-forwarded-host"] || req.headers.host);
+    var obraUrl = (host ? "https://" + host : siteUrl) + "/obra/" + slugOf(obra.img);
+    lines.push("", "Ver la obra: " + obraUrl);
     var waText = lines.join("\n");
     var whatsapp = "https://wa.me/" + waNumber + "?text=" + encodeURIComponent(waText);
 

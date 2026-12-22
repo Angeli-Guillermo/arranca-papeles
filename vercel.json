@@ -21,5 +21,11 @@
         }
       ]
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/obra/:slug",
+      "destination": "/api/obra?slug=:slug"
+    }
   ]
 }

@@ -44,10 +44,16 @@
     return buyBtn;
   }
 
+  function slugOf(src) {
+    return String(src).split("/").pop().replace(/^obra-/, "").replace(/\.jpe?g$/i, "");
+  }
+
   function buildCard(cuadro, index) {
     var sold = cuadro.priceLabel === "Vendido";
     var article = document.createElement("article");
     article.className = "cuadro" + (sold ? " cuadro--sold" : "");
+    // Ancla por obra: /obra/<slug> lleva a #obra-<slug> y abre la vista ampliada.
+    article.id = "obra-" + slugOf(cuadro.img);
     article.style.setProperty("--rot", ROTATIONS[index % ROTATIONS.length]);
 
     var btn = document.createElement("button");
@@ -244,6 +250,18 @@
     });
   }
 
+  /* ── Link directo a una obra (#obra-<slug>) ── */
+  function openFromHash() {
+    var m = /^#obra-(.+)$/.exec(window.location.hash || "");
+    if (!m || !window.CUADROS) return;
+    var slug = decodeURIComponent(m[1]);
+    var cuadro = window.CUADROS.filter(function (c) { return slugOf(c.img) === slug; })[0];
+    if (!cuadro) return;
+    var el = document.getElementById("obra-" + slug);
+    if (el) el.scrollIntoView({ block: "center" });
+    openLightbox(cuadro);
+  }
+
   /* ── Reveal on scroll (respeta reduced-motion) ── */
   function setupReveal() {
     var els = document.querySelectorAll(".reveal");
@@ -272,6 +290,7 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     renderGallery();
+    openFromHash();
     setupReveal();
     var year = document.getElementById("year");
     if (year) year.textContent = new Date().getFullYear();
