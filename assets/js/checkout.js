@@ -9,7 +9,15 @@
   var imgEl = document.getElementById("checkoutImg");
   var titleEl = document.getElementById("checkoutTitle");
   var priceEl = document.getElementById("checkoutPrice");
-  var zoneSelect = document.getElementById("checkoutZone");
+  var modeSelect = document.getElementById("checkoutMode");
+  var addressBox = document.getElementById("checkoutAddress");
+  var streetEl = document.getElementById("checkoutStreet");
+  var cityEl = document.getElementById("checkoutCity");
+  var provinceEl = document.getElementById("checkoutProvince");
+  var provinceWrap = document.getElementById("checkoutProvinceWrap");
+  var countryEl = document.getElementById("checkoutCountry");
+  var countryWrap = document.getElementById("checkoutCountryWrap");
+  var cpEl = document.getElementById("checkoutCp");
   var zoneNote = document.getElementById("checkoutZoneNote");
   var totalEl = document.getElementById("checkoutTotal");
   var form = document.getElementById("checkoutForm");
@@ -25,41 +33,74 @@
   var openToken = 0;
   var openedAt = 0;
 
-  function zones() {
-    return (window.SHIPPING && window.SHIPPING.zones) || [];
+  function S() {
+    return window.SHIPPING || { zones: [], modes: [], provinces: [] };
   }
 
-  function currentZone() {
-    var id = zoneSelect.value;
-    var list = zones();
-    for (var i = 0; i < list.length; i++) {
-      if (list[i].id === id) return list[i];
+  function money(n) {
+    return "$" + Number(n).toLocaleString("es-AR");
+  }
+
+  function fillSelect(sel, items, placeholder) {
+    sel.innerHTML = "";
+    if (placeholder) {
+      var ph = document.createElement("option");
+      ph.value = "";
+      ph.textContent = placeholder;
+      sel.appendChild(ph);
     }
-    return null;
-  }
-
-  function populateZones() {
-    zoneSelect.innerHTML = "";
-    zones().forEach(function (zone) {
+    items.forEach(function (it) {
       var opt = document.createElement("option");
-      opt.value = zone.id;
-      opt.textContent =
-        zone.price != null
-          ? zone.label + " — $" + zone.price.toLocaleString("es-AR")
-          : zone.label + " — a coordinar";
-      zoneSelect.appendChild(opt);
+      opt.value = it.id != null ? it.id : it;
+      opt.textContent = it.label != null ? it.label : it;
+      sel.appendChild(opt);
     });
   }
 
+  function populateOptions() {
+    fillSelect(modeSelect, S().modes);
+    fillSelect(provinceEl, S().provinces, "Elegí la provincia");
+  }
+
+  // Zona según la entrega y la dirección (las reglas y tarifas están en shipping.js).
+  function currentZone() {
+    return S().zoneFor ? S().zoneFor(modeSelect.value, provinceEl.value, cpEl.value) : null;
+  }
+
+  function updateAddressFields() {
+    var mode = modeSelect.value;
+    var needsAddress = mode !== "retiro";
+    var intl = mode === "internacional";
+    addressBox.hidden = !needsAddress;
+    provinceWrap.hidden = intl;
+    countryWrap.hidden = !intl;
+    streetEl.required = needsAddress;
+    cityEl.required = needsAddress;
+    cpEl.required = needsAddress;
+    provinceEl.required = needsAddress && !intl;
+    countryEl.required = intl;
+  }
+
   function updateTotals() {
+    if (!current) return;
+    updateAddressFields();
     var zone = currentZone();
-    if (!zone || !current) return;
-    zoneNote.textContent = zone.note || "";
+    if (!zone) {
+      zoneNote.textContent =
+        modeSelect.value === "domicilio" && provinceEl.value === "Buenos Aires"
+          ? "Completá el código postal para calcular el envío."
+          : "Elegí la provincia para calcular el envío.";
+      totalEl.textContent = "US$ " + current.price + " + envío";
+      return;
+    }
+    var shipText = zone.price == null ? "a coordinar" : zone.price === 0 ? "sin cargo" : money(zone.price);
+    zoneNote.textContent = "Envío " + zone.label + ": " + shipText + ". " + (zone.note || "");
     if (zone.price == null) {
       totalEl.textContent = "US$ " + current.price + " + envío a coordinar";
+    } else if (zone.price === 0) {
+      totalEl.textContent = "US$ " + current.price + " (retiro sin cargo)";
     } else {
-      totalEl.textContent =
-        "US$ " + current.price + " + $" + zone.price.toLocaleString("es-AR") + " de envío";
+      totalEl.textContent = "US$ " + current.price + " + " + money(zone.price) + " de envío";
     }
   }
 
@@ -81,9 +122,9 @@
     imgEl.alt = cuadro.title;
     titleEl.textContent = cuadro.title;
     priceEl.textContent = "US$ " + cuadro.price;
-    populateZones();
-    updateTotals();
+    populateOptions();
     resetForm();
+    updateTotals();
     modal.hidden = false;
     document.body.style.overflow = "hidden";
     var nameInput = document.getElementById("checkoutName");
@@ -96,7 +137,8 @@
     if (lastFocused) lastFocused.focus();
   }
 
-  zoneSelect.addEventListener("change", updateTotals);
+  [modeSelect, provinceEl].forEach(function (el) { el.addEventListener("change", updateTotals); });
+  [cpEl, countryEl].forEach(function (el) { el.addEventListener("input", updateTotals); });
   closeBtn.addEventListener("click", closeCheckout);
   modal.addEventListener("click", function (e) {
     if (e.target === modal) closeCheckout();
@@ -108,15 +150,22 @@
   form.addEventListener("submit", function (e) {
     e.preventDefault();
     var zone = currentZone();
-    if (!zone || !current) return;
+    if (!current) return;
+    if (!zone) {
+      zoneNote.textContent = "Completá la provincia y el código postal para calcular el envío.";
+      return;
+    }
 
     var payload = {
       obraTitle: current.title,
       obraImg: current.img,
       obraPrice: current.price,
-      zone: zone.id,
-      zoneLabel: zone.label,
-      shippingCost: zone.price,
+      mode: modeSelect.value,
+      street: streetEl.value,
+      city: cityEl.value,
+      province: modeSelect.value === "internacional" ? "" : provinceEl.value,
+      country: modeSelect.value === "internacional" ? countryEl.value : "Argentina",
+      cp: cpEl.value,
       total: totalEl.textContent,
       buyerName: document.getElementById("checkoutName").value,
       buyerEmail: document.getElementById("checkoutEmail").value,

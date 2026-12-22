@@ -623,6 +623,9 @@ a { color: inherit; }
 .checkout-obra h3 { margin: 0 0 0.2rem; font-size: 1.1rem; }
 .checkout-form { display: flex; flex-direction: column; gap: 0.9rem; }
 .checkout-form[hidden] { display: none; }
+.checkout-address { border: 2px solid var(--paper-deep); padding: 0.8rem; margin: 0; display: flex; flex-direction: column; gap: 0.7rem; }
+.checkout-address[hidden], .checkout-form label[hidden] { display: none; }
+.checkout-address legend { font-size: 0.85rem; font-weight: 700; padding: 0 0.3rem; }
 .checkout-form label {
   display: flex;
   flex-direction: column;

@@ -16,7 +16,10 @@ var slugOf = require("./obra.js").slugOf;
 
 // Anti-spam: un pedido real tarda más que esto en completarse.
 var MIN_FILL_MS = 2500;
-var MAX_FIELD = { buyerName: 120, buyerEmail: 160, buyerPhone: 40, notes: 1000 };
+var MAX_FIELD = {
+  buyerName: 120, buyerEmail: 160, buyerPhone: 40, notes: 1000,
+  street: 160, city: 100, province: 60, country: 60, cp: 12,
+};
 
 module.exports = async (req, res) => {
   if (req.method !== "POST") {
@@ -26,7 +29,14 @@ module.exports = async (req, res) => {
 
   var body = req.body || {};
   var obraTitle = body.obraTitle;
-  var zoneId = body.zone;
+  var mode = String(body.mode || "");
+  var addr = {
+    street: String(body.street || "").trim(),
+    city: String(body.city || "").trim(),
+    province: String(body.province || "").trim(),
+    country: String(body.country || "").trim(),
+    cp: String(body.cp || "").trim(),
+  };
   var buyerName = body.buyerName;
   var buyerEmail = body.buyerEmail;
   var buyerPhone = body.buyerPhone;
@@ -41,7 +51,10 @@ module.exports = async (req, res) => {
     return;
   }
 
-  if (!obraTitle || !zoneId || !buyerName || !buyerEmail) {
+  var needsAddress = mode === "domicilio" || mode === "internacional";
+  var addressOk = !needsAddress || (addr.street && addr.city && addr.cp &&
+    (mode === "internacional" ? addr.country : addr.province));
+  if (!obraTitle || !mode || !buyerName || !buyerEmail || !addressOk) {
     res.status(400).json({ error: "Faltan datos obligatorios" });
     return;
   }
@@ -69,8 +82,10 @@ module.exports = async (req, res) => {
     res.status(400).json({ error: "Obra no encontrada en el catálogo" });
     return;
   }
-  var zone = SHIPPING.zones.filter(function (z) { return z.id === zoneId; })[0];
-  if (!zone) {
+  // La zona y el costo se calculan acá con las reglas de shipping.js, nunca
+  // se toman del navegador.
+  var zone = SHIPPING.zoneFor(mode, addr.province, addr.cp);
+  if (!zone || (mode === "domicilio" && SHIPPING.provinces.indexOf(addr.province) === -1)) {
     res.status(400).json({ error: "Zona de envío no encontrada" });
     return;
   }
@@ -88,12 +103,22 @@ module.exports = async (req, res) => {
   var zoneLabel = zone.label;
   var shippingText =
     zone.price == null
-      ? "A coordinar (envío internacional)"
-      : "$" + zone.price.toLocaleString("es-AR");
+      ? "a coordinar"
+      : zone.price === 0
+        ? "sin cargo"
+        : "$" + zone.price.toLocaleString("es-AR");
   var total =
     zone.price == null
       ? "US$ " + obraPrice + " + envío a coordinar"
-      : "US$ " + obraPrice + " + $" + zone.price.toLocaleString("es-AR") + " de envío";
+      : zone.price === 0
+        ? "US$ " + obraPrice + " (retiro sin cargo)"
+        : "US$ " + obraPrice + " + $" + zone.price.toLocaleString("es-AR") + " de envío";
+  var addressText = needsAddress
+    ? [addr.street, addr.city, mode === "internacional" ? "" : addr.province,
+       "CP " + addr.cp, mode === "internacional" ? addr.country : ""]
+        .filter(Boolean).join(", ")
+    : "Retira en persona (se coordina)";
+  var shippingLine = zone.price === 0 ? zoneLabel : zoneLabel + " (" + shippingText + ")";
 
   // El body es JSON crudo enviado por el cliente (o por cualquiera que le
   // pegue al endpoint), así que todo campo se escapa antes de ir a HTML.
@@ -147,7 +172,8 @@ module.exports = async (req, res) => {
       '" width="320" style="max-width:100%;height:auto;border:1px solid #ddd" /></p>' +
     "<p><strong>Obra:</strong> " + escapeHtml(obraTitle) + " (US$ " + escapeHtml(obraPrice) + ")</p>" +
     "<p><strong>Medida:</strong> " + escapeHtml(obra.size || "-") + "</p>" +
-    "<p><strong>Envío:</strong> " + escapeHtml(zoneLabel) + " — " + escapeHtml(shippingText) + "</p>" +
+    "<p><strong>Envío:</strong> " + escapeHtml(shippingLine) + "</p>" +
+    "<p><strong>Dirección de envío:</strong> " + escapeHtml(addressText) + "</p>" +
     "<p><strong>Total:</strong> " + escapeHtml(total) + "</p>" +
     "<hr/>" +
     "<p><strong>Nombre y apellido:</strong> " + escapeHtml(buyerNameNice) + "</p>" +
@@ -191,7 +217,8 @@ module.exports = async (req, res) => {
     ];
     if (obra.size) lines.push("Medida: " + obra.size);
     lines.push("Precio: US$ " + obraPrice);
-    lines.push("Envío: " + zoneLabel + " (" + shippingText + ")");
+    lines.push("Envío: " + shippingLine);
+    lines.push("Dirección: " + addressText);
     lines.push("Total: " + total);
     lines.push("", "Mis datos");
     lines.push("Nombre y apellido: " + buyerNameNice);

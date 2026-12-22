@@ -226,9 +226,32 @@
       </div>
       <form id="checkoutForm" class="checkout-form">
         <label>
-          Envío
-          <select id="checkoutZone"></select>
+          Entrega
+          <select id="checkoutMode"></select>
         </label>
+        <fieldset class="checkout-address" id="checkoutAddress">
+          <legend>Dirección de envío</legend>
+          <label>
+            Calle y número
+            <input type="text" id="checkoutStreet" autocomplete="street-address" placeholder="Ej: Av. Rivadavia 1234, 3° B" />
+          </label>
+          <label>
+            Localidad
+            <input type="text" id="checkoutCity" autocomplete="address-level2" placeholder="Ej: Ramos Mejía" />
+          </label>
+          <label id="checkoutProvinceWrap">
+            Provincia
+            <select id="checkoutProvince" autocomplete="address-level1"></select>
+          </label>
+          <label id="checkoutCountryWrap" hidden>
+            País
+            <input type="text" id="checkoutCountry" autocomplete="country-name" placeholder="Ej: España" />
+          </label>
+          <label>
+            Código postal
+            <input type="text" id="checkoutCp" autocomplete="postal-code" placeholder="Ej: 1704" />
+          </label>
+        </fieldset>
         <p class="checkout-zone-note" id="checkoutZoneNote"></p>
         <label>
           Nombre y apellido
