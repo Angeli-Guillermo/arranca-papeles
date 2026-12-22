@@ -727,6 +727,12 @@ a { color: inherit; }
   text-decoration: underline;
 }
 .lightbox-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: center; margin-top: 0.6rem; }
-.lightbox-actions .btn-buy, .lightbox-actions .btn-wa { color: #fff; border-color: #fff; }
+/* El recuadro ampliado es blanco: el Comprar va lleno y bien visible. */
+.lightbox-actions .btn-buy { margin-top: 0; background: var(--accent); border-color: var(--accent); color: #fff; }
+.lightbox-actions .btn-buy:hover { background: var(--ink); border-color: var(--ink); }
+.lightbox-actions .btn-wa { margin-top: 0; color: var(--ink); }
+/* Deja lugar para los botones debajo de la foto, también en pantallas bajas. */
+.lightbox-figure { max-height: 94vh; overflow-y: auto; }
+.lightbox-figure img { max-height: 62vh; }
 .checkout-wa { display: inline-block; margin-top: 1rem; }
 .hp-field { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
