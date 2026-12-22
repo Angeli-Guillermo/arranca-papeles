@@ -86,15 +86,20 @@
     updateAddressFields();
     var zone = currentZone();
     if (!zone) {
-      zoneNote.textContent =
-        modeSelect.value === "domicilio" && provinceEl.value === "Buenos Aires"
-          ? "Completá el código postal para calcular el envío."
-          : "Elegí la provincia para calcular el envío.";
+      zoneNote.textContent = S().showPrices
+        ? (modeSelect.value === "domicilio" && provinceEl.value === "Buenos Aires"
+            ? "Completá el código postal para calcular el envío."
+            : "Elegí la provincia para calcular el envío.")
+        : "Envío a coordinar: después del pedido te pasamos el costo para tu dirección.";
       totalEl.textContent = "US$ " + current.price + " + envío";
       return;
     }
-    var shipText = zone.price == null ? "a coordinar" : zone.price === 0 ? "sin cargo" : money(zone.price);
-    zoneNote.textContent = "Envío " + zone.label + ": " + shipText + ". " + (zone.note || "");
+    if (zone.price == null) {
+      zoneNote.textContent = "Envío a coordinar: después del pedido te pasamos el costo para tu dirección.";
+    } else {
+      var shipText = zone.price === 0 ? "sin cargo" : money(zone.price);
+      zoneNote.textContent = "Envío " + zone.label + ": " + shipText + ". " + (zone.note || "");
+    }
     if (zone.price == null) {
       totalEl.textContent = "US$ " + current.price + " + envío a coordinar";
     } else if (zone.price === 0) {
@@ -152,7 +157,7 @@
     var zone = currentZone();
     if (!current) return;
     if (!zone) {
-      zoneNote.textContent = "Completá la provincia y el código postal para calcular el envío.";
+      zoneNote.textContent = "Completá la provincia y el código postal.";
       return;
     }
 
@@ -200,7 +205,7 @@
         statusEl.hidden = false;
         statusEl.textContent =
           "¡Pedido recibido! Te vamos a escribir por email o WhatsApp para coordinar el pago en dólares" +
-          (zone.price == null ? " y el costo de envío internacional." : " y confirmar el envío.");
+          (zone.price == null ? " y pasarte el costo del envío." : zone.price === 0 ? " y coordinar el retiro." : " y confirmar el envío.");
         // Aviso opcional por WhatsApp: abre un chat con la artista con el pedido ya escrito.
         if (result.data && result.data.whatsapp) {
           var wa = document.createElement("a");

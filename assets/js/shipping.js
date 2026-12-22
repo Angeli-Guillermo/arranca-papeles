@@ -4,6 +4,11 @@
  * Las tarifas actuales son de ejemplo: AJUSTAR con las reales de Andrea.
  */
 var SHIPPING = {
+  // false = no se muestran montos: el envío a domicilio e internacional figura
+  // "a coordinar" en el sitio, el mail y el WhatsApp. Pasar a true cuando
+  // Andrea confirme el correo y las tarifas reales de abajo.
+  showPrices: false,
+
   zones: [
     {
       id: "caba-gba",
@@ -68,13 +73,23 @@ SHIPPING.zoneFor = function (mode, province, cp) {
   if (mode === "internacional") return byId("internacional");
   if (mode !== "domicilio") return null;
   if (!province) return null;
-  if (province === "Ciudad Autónoma de Buenos Aires") return byId("caba-gba");
-  if (province !== "Buenos Aires") return byId("interior");
+  if (province === "Ciudad Autónoma de Buenos Aires") return withPricePolicy(byId("caba-gba"));
+  if (province !== "Buenos Aires") return withPricePolicy(byId("interior"));
   var n = cpNumber(cp);
   if (n == null) return null;
   var inGba = SHIPPING.cabaGbaRanges.some(function (r) { return n >= r[0] && n <= r[1]; });
-  return byId(inGba ? "caba-gba" : "interior");
+  return withPricePolicy(byId(inGba ? "caba-gba" : "interior"));
 };
+
+// Mientras showPrices sea false, las zonas con envío pago salen "a coordinar"
+// (precio null). El retiro sin cargo no cambia.
+function withPricePolicy(zone) {
+  if (!zone || SHIPPING.showPrices || !zone.price) return zone;
+  var copy = {};
+  for (var k in zone) copy[k] = zone[k];
+  copy.price = null;
+  return copy;
+}
 
 // Auditoría extrema (03-oct-2026, Codex): api/order.js necesita las zonas
 // reales para validar el envío en vez de confiar en lo que mande el cliente.

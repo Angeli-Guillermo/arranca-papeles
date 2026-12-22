@@ -118,7 +118,11 @@ module.exports = async (req, res) => {
        "CP " + addr.cp, mode === "internacional" ? addr.country : ""]
         .filter(Boolean).join(", ")
     : "Retira en persona (se coordina)";
-  var shippingLine = zone.price === 0 ? zoneLabel : zoneLabel + " (" + shippingText + ")";
+  var shippingLine = zone.price === 0
+    ? zoneLabel
+    : zone.price == null
+      ? "a coordinar (zona " + zoneLabel + ")"
+      : zoneLabel + " (" + shippingText + ")";
 
   // El body es JSON crudo enviado por el cliente (o por cualquiera que le
   // pegue al endpoint), así que todo campo se escapa antes de ir a HTML.
