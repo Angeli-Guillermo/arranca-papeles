@@ -108,6 +108,21 @@ module.exports = async (req, res) => {
   var siteUrl = (process.env.SITE_URL || "https://arranca-papeles.vercel.app").replace(/\/$/, "");
   var imgUrl = siteUrl + "/" + obra.img;
 
+  // WhatsApp del comprador: se arma un link para escribirle directo. Un número
+  // argentino de 10 dígitos (ej. 11 5555 1234) se completa con +54 9.
+  function buyerWaNumber(raw) {
+    var d = String(raw || "").replace(/\D/g, "").replace(/^00/, "");
+    if (!d) return null;
+    if (d.indexOf("54") === 0 && d.length >= 12) return d;
+    if (d.charAt(0) === "0") d = d.slice(1);
+    if (d.length === 10) return "549" + d;
+    return null;
+  }
+  var buyerWa = buyerWaNumber(buyerPhone);
+  var buyerWaHtml = buyerWa
+    ? escapeHtml(buyerPhone) + ' — <a href="https://wa.me/' + buyerWa + '">escribirle por WhatsApp</a>'
+    : escapeHtml(buyerPhone || "-");
+
   var html =
     "<h2>Nuevo pedido — Arranca Papeles</h2>" +
     '<p><img src="' + escapeHtml(imgUrl) + '" alt="' + escapeHtml(obra.title) +
@@ -119,7 +134,7 @@ module.exports = async (req, res) => {
     "<hr/>" +
     "<p><strong>Comprador/a:</strong> " + escapeHtml(buyerName) + "</p>" +
     "<p><strong>Email:</strong> " + escapeHtml(buyerEmail) + "</p>" +
-    "<p><strong>WhatsApp:</strong> " + escapeHtml(buyerPhone || "-") + "</p>" +
+    "<p><strong>WhatsApp:</strong> " + buyerWaHtml + "</p>" +
     "<p><strong>Notas:</strong> " + escapeHtml(notes || "-") + "</p>";
 
   try {

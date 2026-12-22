@@ -622,6 +622,7 @@ a { color: inherit; }
 }
 .checkout-obra h3 { margin: 0 0 0.2rem; font-size: 1.1rem; }
 .checkout-form { display: flex; flex-direction: column; gap: 0.9rem; }
+.checkout-form[hidden] { display: none; }
 .checkout-form label {
   display: flex;
   flex-direction: column;

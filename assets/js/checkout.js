@@ -146,6 +146,8 @@
         if (myToken !== openToken) return; // se abrió otro pedido mientras este estaba en vuelo
         if (!result.ok) throw new Error((result.data && result.data.error) || "Error");
         form.hidden = true;
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Pedido enviado";
         statusEl.hidden = false;
         statusEl.textContent =
           "¡Pedido recibido! Te vamos a escribir por email o WhatsApp para coordinar el pago en dólares" +
