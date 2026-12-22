@@ -200,7 +200,9 @@ module.exports = async (req, res) => {
     if (notes) lines.push("Notas: " + String(notes).trim());
     // Link a la obra en su propio renglón al final: WhatsApp muestra la foto de la obra.
     var host = req.headers && (req.headers["x-forwarded-host"] || req.headers.host);
-    var obraUrl = (host ? "https://" + host : siteUrl) + "/obra/" + slugOf(obra.img);
+    // En producción siempre el dominio público; en vista previa, la dirección de la prueba.
+    var base = process.env.VERCEL_ENV === "production" || !host ? siteUrl : "https://" + host;
+    var obraUrl = base + "/obra/" + slugOf(obra.img);
     lines.push("", "Ver la obra: " + obraUrl);
     var waText = lines.join("\n");
     var whatsapp = "https://wa.me/" + waNumber + "?text=" + encodeURIComponent(waText);

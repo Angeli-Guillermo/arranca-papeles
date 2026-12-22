@@ -25,7 +25,10 @@ module.exports = function (req, res) {
     return;
   }
   var host = req.headers["x-forwarded-host"] || req.headers.host || "arranca-papeles.vercel.app";
-  var origin = "https://" + host;
+  // En producción siempre el dominio público, aunque se entre por otro alias.
+  var origin = process.env.VERCEL_ENV === "production"
+    ? (process.env.SITE_URL || "https://arranca-papeles.vercel.app").replace(/\/$/, "")
+    : "https://" + host;
   var pageUrl = origin + "/obra/" + slug;
   var imgUrl = origin + "/" + obra.img;
   var target = "/#obra-" + slug;
