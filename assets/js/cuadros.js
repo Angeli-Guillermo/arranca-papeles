@@ -148,7 +148,7 @@ var CUADROS = [
   {
     img: "assets/img/cuadros/obra-hacelo-realidad.jpg",
     title: "Hacelo realidad",
-    desc: "Corazón de papel rasgado rojo con figuras empujando un objeto. (misma pieza vista también en posts de 2026 al presentarla en la muestra Spark)",
+    desc: "Corazón de papel rasgado rojo con figuras empujando un objeto.",
     size: "30 × 40 cm",
     price: 180,
     tag: "Original",
