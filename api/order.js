@@ -182,21 +182,21 @@ module.exports = async (req, res) => {
     // Link para que el comprador le avise también por WhatsApp, con el pedido ya escrito.
     var waNumber = String(process.env.ARTIST_WHATSAPP || CONTACT.whatsapp).replace(/\D/g, "");
     // Mensaje prolijo para WhatsApp: saludo, datos de la obra y datos del comprador,
-    // con los títulos en negrita (*texto* en WhatsApp).
+    // en texto común (sin asteriscos).
     var lines = [
       "¡Hola Arranca Papeles! Acabo de hacer un pedido en la web.",
       "",
-      "*Obra:* " + obra.title,
+      "Obra: " + obra.title,
     ];
-    if (obra.size) lines.push("*Medida:* " + obra.size);
-    lines.push("*Precio:* US$ " + obraPrice);
-    lines.push("*Envío:* " + zoneLabel + " (" + shippingText + ")");
-    lines.push("*Total:* " + total);
-    lines.push("", "*Mis datos*");
-    lines.push("*Nombre y apellido:* " + buyerNameNice);
-    lines.push("*Email:* " + String(buyerEmail).trim());
-    if (buyerPhone) lines.push("*WhatsApp:* " + (buyerWa ? prettyWa(buyerWa) : String(buyerPhone).trim()));
-    if (notes) lines.push("*Notas:* " + String(notes).trim());
+    if (obra.size) lines.push("Medida: " + obra.size);
+    lines.push("Precio: US$ " + obraPrice);
+    lines.push("Envío: " + zoneLabel + " (" + shippingText + ")");
+    lines.push("Total: " + total);
+    lines.push("", "Mis datos");
+    lines.push("Nombre y apellido: " + buyerNameNice);
+    lines.push("Email: " + String(buyerEmail).trim());
+    if (buyerPhone) lines.push("WhatsApp: " + (buyerWa ? prettyWa(buyerWa) : String(buyerPhone).trim()));
+    if (notes) lines.push("Notas: " + String(notes).trim());
     var waText = lines.join("\n");
     var whatsapp = "https://wa.me/" + waNumber + "?text=" + encodeURIComponent(waText);
 
