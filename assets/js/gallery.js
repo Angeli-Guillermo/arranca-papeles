@@ -11,6 +11,39 @@
     return usd;
   }
 
+  function thumbOf(src) {
+    return src.replace("/cuadros/", "/cuadros/thumbs/");
+  }
+
+  function consultaText(cuadro) {
+    return "¡Hola Arranca Papeles! Me interesa la obra «" + cuadro.title + "»" +
+      (cuadro.size ? " (" + cuadro.size + ")" : "") + ". ¿Me pasan más info?";
+  }
+
+  function buildWaLink(cuadro, cls) {
+    if (!window.waLink) return null;
+    var a = document.createElement("a");
+    a.className = cls;
+    a.href = window.waLink(consultaText(cuadro));
+    a.target = "_blank";
+    a.rel = "noopener";
+    a.textContent = "Consultar por WhatsApp";
+    return a;
+  }
+
+  function buildBuyButton(cuadro, onBeforeOpen) {
+    var buyBtn = document.createElement("button");
+    buyBtn.type = "button";
+    buyBtn.className = "btn-buy";
+    buyBtn.textContent = "Comprar";
+    buyBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      if (onBeforeOpen) onBeforeOpen();
+      if (window.ArrancaCheckout) window.ArrancaCheckout.open(cuadro);
+    });
+    return buyBtn;
+  }
+
   function buildCard(cuadro, index) {
     var sold = cuadro.priceLabel === "Vendido";
     var article = document.createElement("article");
@@ -28,7 +61,9 @@
     );
 
     var img = document.createElement("img");
-    img.src = cuadro.img;
+    // En la grilla va la miniatura liviana; la foto grande queda para la vista ampliada.
+    img.src = thumbOf(cuadro.img);
+    img.decoding = "async";
     img.alt = cuadro.title + " — " + (cuadro.desc || "cuadro collage");
     img.loading = "lazy";
     btn.appendChild(img);
@@ -58,15 +93,12 @@
       '<p class="cuadro-price">' + formatPrice(cuadro) + "</p>";
 
     if (!sold) {
-      var buyBtn = document.createElement("button");
-      buyBtn.type = "button";
-      buyBtn.className = "btn-buy";
-      buyBtn.textContent = "Comprar";
-      buyBtn.addEventListener("click", function (e) {
-        e.stopPropagation();
-        if (window.ArrancaCheckout) window.ArrancaCheckout.open(cuadro);
-      });
-      meta.appendChild(buyBtn);
+      var actions = document.createElement("div");
+      actions.className = "cuadro-actions";
+      actions.appendChild(buildBuyButton(cuadro));
+      var wa = buildWaLink(cuadro, "btn-wa");
+      if (wa) actions.appendChild(wa);
+      meta.appendChild(actions);
     }
 
     article.appendChild(btn);
@@ -142,6 +174,7 @@
   var lbImg = document.getElementById("lightboxImg");
   var lbCaption = document.getElementById("lightboxCaption");
   var lbClose = document.getElementById("lightboxClose");
+  var lbActions = document.getElementById("lightboxActions");
   var lastFocused = null;
 
   function openLightbox(cuadro) {
@@ -157,6 +190,18 @@
       "<strong>" + cuadro.title + "</strong> · " +
       (cuadro.size ? cuadro.size + " · " : "") + price +
       "<br><span>" + (cuadro.desc || "") + "</span>";
+    if (lbActions) {
+      lbActions.innerHTML = "";
+      if (cuadro.priceLabel !== "Vendido") {
+        // Comprar desde la vista ampliada: cierra el lightbox y abre el pedido de esta obra.
+        lbActions.appendChild(buildBuyButton(cuadro, function () {
+          lightbox.hidden = true;
+          document.body.style.overflow = "";
+        }));
+        var wa = buildWaLink(cuadro, "btn-wa");
+        if (wa) lbActions.appendChild(wa);
+      }
+    }
     lightbox.hidden = false;
     document.body.style.overflow = "hidden";
     lbClose.focus();

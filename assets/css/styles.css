@@ -712,3 +712,21 @@ a { color: inherit; }
   }
   .reveal { opacity: 1; transform: none; }
 }
+
+/* ============================================================
+   MEJORAS DIC-2026: consulta por WhatsApp, compra desde la vista
+   ampliada, aviso por WhatsApp y anti-spam
+   ============================================================ */
+.cuadro-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.btn-wa {
+  display: inline-block;
+  margin-top: 0.6rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--ink);
+  text-decoration: underline;
+}
+.lightbox-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: center; margin-top: 0.6rem; }
+.lightbox-actions .btn-buy, .lightbox-actions .btn-wa { color: #fff; border-color: #fff; }
+.checkout-wa { display: inline-block; margin-top: 1rem; }
+.hp-field { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }

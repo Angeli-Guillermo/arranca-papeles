@@ -4,9 +4,18 @@
  *   RESEND_API_KEY   - API key de Resend
  *   ARTIST_EMAIL     - email donde llegan los avisos de pedido
  *   ORDER_FROM_EMAIL - opcional, remitente (default: pedidos@eltanodesign.com.ar)
+ *   ARTIST_WHATSAPP  - opcional, número para el botón "Avisar por WhatsApp"
+ *                      (solo dígitos, ej. 5491134141976; default: el número público del sitio)
+ *   SITE_URL         - opcional, origen público para la foto del mail
+ *                      (default: https://arranca-papeles.vercel.app)
  */
 var CUADROS = require("../assets/js/cuadros.js");
 var SHIPPING = require("../assets/js/shipping.js");
+var CONTACT = require("../assets/js/contact.js");
+
+// Anti-spam: un pedido real tarda más que esto en completarse.
+var MIN_FILL_MS = 2500;
+var MAX_FIELD = { buyerName: 120, buyerEmail: 160, buyerPhone: 40, notes: 1000 };
 
 module.exports = async (req, res) => {
   if (req.method !== "POST") {
@@ -22,8 +31,25 @@ module.exports = async (req, res) => {
   var buyerPhone = body.buyerPhone;
   var notes = body.notes;
 
+  // Anti-spam: si el campo invisible viene completo o el formulario se llenó
+  // en menos de MIN_FILL_MS, es un bot. Se responde "ok" sin mandar nada para
+  // no darle pistas.
+  var elapsed = Number(body.elapsedMs);
+  if (body.website || (isFinite(elapsed) && elapsed < MIN_FILL_MS)) {
+    res.status(200).json({ ok: true });
+    return;
+  }
+
   if (!obraTitle || !zoneId || !buyerName || !buyerEmail) {
     res.status(400).json({ error: "Faltan datos obligatorios" });
+    return;
+  }
+
+  var tooLong = Object.keys(MAX_FIELD).some(function (k) {
+    return body[k] != null && String(body[k]).length > MAX_FIELD[k];
+  });
+  if (tooLong || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(buyerEmail))) {
+    res.status(400).json({ error: "Revisá los datos del formulario" });
     return;
   }
 
@@ -79,9 +105,15 @@ module.exports = async (req, res) => {
       .replace(/'/g, "&#39;");
   }
 
+  var siteUrl = (process.env.SITE_URL || "https://arranca-papeles.vercel.app").replace(/\/$/, "");
+  var imgUrl = siteUrl + "/" + obra.img;
+
   var html =
     "<h2>Nuevo pedido — Arranca Papeles</h2>" +
+    '<p><img src="' + escapeHtml(imgUrl) + '" alt="' + escapeHtml(obra.title) +
+      '" width="320" style="max-width:100%;height:auto;border:1px solid #ddd" /></p>' +
     "<p><strong>Obra:</strong> " + escapeHtml(obraTitle) + " (US$ " + escapeHtml(obraPrice) + ")</p>" +
+    "<p><strong>Medida:</strong> " + escapeHtml(obra.size || "-") + "</p>" +
     "<p><strong>Envío:</strong> " + escapeHtml(zoneLabel) + " — " + escapeHtml(shippingText) + "</p>" +
     "<p><strong>Total:</strong> " + escapeHtml(total) + "</p>" +
     "<hr/>" +
@@ -115,7 +147,17 @@ module.exports = async (req, res) => {
       return;
     }
 
-    res.status(200).json({ ok: true });
+    // Link para que el comprador le avise también por WhatsApp, con el pedido ya escrito.
+    var waNumber = String(process.env.ARTIST_WHATSAPP || CONTACT.whatsapp).replace(/\D/g, "");
+    var waText =
+      "¡Hola Arranca Papeles! Acabo de hacer un pedido en la web:\n" +
+      "Obra: " + obra.title + (obra.size ? " (" + obra.size + ")" : "") + " · US$ " + obraPrice + "\n" +
+      "Envío: " + zoneLabel + "\n" +
+      "Total: " + total + "\n" +
+      "Nombre: " + String(buyerName);
+    var whatsapp = "https://wa.me/" + waNumber + "?text=" + encodeURIComponent(waText);
+
+    res.status(200).json({ ok: true, whatsapp: whatsapp });
   } catch (err) {
     console.error("[api/order] Error enviando el aviso de pedido:", err);
     res.status(500).json({ error: "Error interno" });

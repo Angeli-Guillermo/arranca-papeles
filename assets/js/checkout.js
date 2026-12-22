@@ -23,6 +23,7 @@
   // mostraba "¡Pedido recibido!" aunque B nunca se haya enviado). Cada
   // apertura del modal invalida cualquier submit anterior todavía en vuelo.
   var openToken = 0;
+  var openedAt = 0;
 
   function zones() {
     return (window.SHIPPING && window.SHIPPING.zones) || [];
@@ -73,6 +74,7 @@
 
   function openCheckout(cuadro) {
     openToken++;
+    openedAt = Date.now();
     current = cuadro;
     lastFocused = document.activeElement;
     imgEl.src = cuadro.img;
@@ -120,6 +122,9 @@
       buyerEmail: document.getElementById("checkoutEmail").value,
       buyerPhone: document.getElementById("checkoutPhone").value,
       notes: document.getElementById("checkoutNotes").value,
+      // Anti-spam: campo invisible (lo completan solo los bots) y tiempo desde que se abrió el pedido.
+      website: (document.getElementById("checkoutWebsite") || {}).value || "",
+      elapsedMs: Date.now() - openedAt,
     };
 
     submitBtn.disabled = true;
@@ -145,6 +150,17 @@
         statusEl.textContent =
           "¡Pedido recibido! Te vamos a escribir por email o WhatsApp para coordinar el pago en dólares" +
           (zone.price == null ? " y el costo de envío internacional." : " y confirmar el envío.");
+        // Aviso opcional por WhatsApp: abre un chat con la artista con el pedido ya escrito.
+        if (result.data && result.data.whatsapp) {
+          var wa = document.createElement("a");
+          wa.className = "btn btn-primary checkout-wa";
+          wa.href = result.data.whatsapp;
+          wa.target = "_blank";
+          wa.rel = "noopener";
+          wa.textContent = "Avisar por WhatsApp";
+          statusEl.appendChild(document.createElement("br"));
+          statusEl.appendChild(wa);
+        }
       })
       .catch(function () {
         if (myToken !== openToken) return; // se abrió otro pedido mientras este estaba en vuelo
