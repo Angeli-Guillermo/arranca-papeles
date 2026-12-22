@@ -169,7 +169,10 @@ module.exports = async (req, res) => {
       "Obra: " + obra.title + (obra.size ? " (" + obra.size + ")" : "") + " · US$ " + obraPrice + "\n" +
       "Envío: " + zoneLabel + "\n" +
       "Total: " + total + "\n" +
-      "Nombre: " + String(buyerName);
+      "Nombre: " + String(buyerName) + "\n" +
+      "Email: " + String(buyerEmail) +
+      (buyerPhone ? "\nWhatsApp: " + (buyerWa ? "+" + buyerWa : String(buyerPhone)) : "") +
+      (notes ? "\nNotas: " + String(notes) : "");
     var whatsapp = "https://wa.me/" + waNumber + "?text=" + encodeURIComponent(waText);
 
     res.status(200).json({ ok: true, whatsapp: whatsapp });
