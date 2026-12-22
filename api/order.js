@@ -149,7 +149,7 @@ module.exports = async (req, res) => {
     "<p><strong>Envío:</strong> " + escapeHtml(zoneLabel) + " — " + escapeHtml(shippingText) + "</p>" +
     "<p><strong>Total:</strong> " + escapeHtml(total) + "</p>" +
     "<hr/>" +
-    "<p><strong>Comprador/a:</strong> " + escapeHtml(buyerNameNice) + "</p>" +
+    "<p><strong>Nombre y apellido:</strong> " + escapeHtml(buyerNameNice) + "</p>" +
     "<p><strong>Email:</strong> " + escapeHtml(buyerEmail) + "</p>" +
     "<p><strong>WhatsApp:</strong> " + buyerWaHtml + "</p>" +
     "<p><strong>Notas:</strong> " + escapeHtml(notes || "-") + "</p>";
@@ -193,7 +193,7 @@ module.exports = async (req, res) => {
     lines.push("*Envío:* " + zoneLabel + " (" + shippingText + ")");
     lines.push("*Total:* " + total);
     lines.push("", "*Mis datos*");
-    lines.push("*Nombre:* " + buyerNameNice);
+    lines.push("*Nombre y apellido:* " + buyerNameNice);
     lines.push("*Email:* " + String(buyerEmail).trim());
     if (buyerPhone) lines.push("*WhatsApp:* " + (buyerWa ? prettyWa(buyerWa) : String(buyerPhone).trim()));
     if (notes) lines.push("*Notas:* " + String(notes).trim());
